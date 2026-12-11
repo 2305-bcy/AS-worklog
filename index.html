@@ -55,7 +55,7 @@ details{margin-top:20px;font-size:14px;color:var(--mute)}details summary{cursor:
 <main>
 <div id="inapp" hidden style="background:#fff4c2;color:#3a3000;border:1px solid #e6cf00;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:14px">
 <b>카톡 안에서 열려 있어!</b> 여기선 공유창이 안 떠. 오른쪽 위 <b>⋮ 또는 공유 아이콘 → "다른 브라우저로 열기"</b>(아이폰은 "Safari로 열기")를 눌러줘.
-<button type="button" id="extBtn" style="width:100%;margin-top:8px;background:#fee500;border-color:#e6cf00;color:#191600">외부 브라우저로 열기 (안드로이드)</button></div>
+<button type="button" id="extBtn" style="width:100%;margin-top:8px;background:#fee500;border-color:#e6cf00;color:#191600">기본 브라우저로 열기</button></div>
 <form id="fm" class="sheet" autocomplete="on">
   <div class="row"><label for="site">현장명</label><div class="f"><input id="site" name="site" placeholder="현장 이름"></div></div>
   <div class="row"><label for="cs">CS센터<br>전화번호</label><div class="f"><input id="cs" name="cs" type="tel" inputmode="tel" placeholder="000-0000-0000"></div></div>
@@ -167,6 +167,10 @@ function asText(){
 let dl=null;
 const INAPP=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
 if(INAPP)$('inapp').hidden=false;
+if(/KAKAOTALK/i.test(navigator.userAgent)){ // 카톡에서 열면 자동으로 기본 브라우저로 넘기기
+  let tried=false;try{tried=sessionStorage.getItem('ext-tried')==='1';sessionStorage.setItem('ext-tried','1')}catch(e){}
+  if(!tried)setTimeout(()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)},300);
+}
 $('extBtn').addEventListener('click',()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)});
 (async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){dl=null}})();
 async function saveImage(blob){
