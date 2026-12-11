@@ -53,6 +53,9 @@ details{margin-top:20px;font-size:14px;color:var(--mute)}details summary{cursor:
 <body>
 <header><h1>작업일보</h1><p>칸을 채우면 폰에 자동 저장돼. 다 쓰고 아래 노란 버튼을 눌러줘.</p></header>
 <main>
+<div id="inapp" hidden style="background:#fff4c2;color:#3a3000;border:1px solid #e6cf00;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:14px">
+<b>카톡 안에서 열려 있어!</b> 여기선 공유창이 안 떠. 오른쪽 위 <b>⋮ 또는 공유 아이콘 → "다른 브라우저로 열기"</b>(아이폰은 "Safari로 열기")를 눌러줘.
+<button type="button" id="extBtn" style="width:100%;margin-top:8px;background:#fee500;border-color:#e6cf00;color:#191600">외부 브라우저로 열기 (안드로이드)</button></div>
 <form id="fm" class="sheet" autocomplete="on">
   <div class="row"><label for="site">현장명</label><div class="f"><input id="site" name="site" placeholder="현장 이름"></div></div>
   <div class="row"><label for="cs">CS센터<br>전화번호</label><div class="f"><input id="cs" name="cs" type="tel" inputmode="tel" placeholder="000-0000-0000"></div></div>
@@ -163,9 +166,12 @@ function asText(){
   `접수건수: ${val('recv')||0}건 / 완료건수: ${val('done')||0}건`,'','■ 작업내용',val('title'),'',`■ 창고위치: ${val('wh')}`,`■ 잔여자재`,val('left')].join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 let dl=null;
+const INAPP=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+if(INAPP)$('inapp').hidden=false;
+$('extBtn').addEventListener('click',()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)});
 (async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){dl=null}})();
 async function saveImage(blob){
-  if(!dl){try{const a=document.createElement('a');a.href=lastUrl;a.download=fileName();document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  if(!dl){try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName();document.body.appendChild(a);a.click();a.remove()}catch(e){}
     toast('저장이 안 되면 미리보기 이미지를 길게 눌러 저장해줘.');return false}
   try{await dl.save({filename:fileName(),data:blob});toast('이미지를 넘겼어. 카톡방에서 사진으로 보내면 돼!');return true}
   catch(e){const c=e&&e.code;
@@ -174,14 +180,22 @@ async function saveImage(blob){
     else{toast('저장이 안 되는 환경이야. 미리보기 이미지를 길게 눌러 저장해줘.');$('prev').scrollIntoView({behavior:'smooth'})}
     return false}
 }
-async function share(){
-  save();const blob=await makeImage();
-  const file=new File([blob],fileName(),{type:'image/png'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:'작업일보'});return}
-    catch(e){if(e&&e.name==='AbortError')return}
+function syncFile(){ // 버튼 누른 순간 바로 공유창을 띄우려고 기다림 없이 이미지 생성
+  const c=render();const d=c.toDataURL('image/png');const bin=atob(d.split(',')[1]);const u=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);$('prev').src=d;
+  return new File([u],fileName(),{type:'image/png'});
+}
+function share(){
+  save();let file;
+  try{file=syncFile()}catch(e){toast('이미지를 못 만들었어. 텍스트 복사를 써줘.');return}
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file]}).catch(e=>{if(!e||e.name!=='AbortError')fallback(file,e)});return;
   }
-  await saveImage(blob);
+  fallback(file);
+}
+function fallback(file,err){
+  if(INAPP){$('inapp').hidden=false;$('inapp').scrollIntoView({behavior:'smooth'});toast('카톡 안에서는 공유가 막혀. 위 안내대로 다른 브라우저로 열어줘.');return}
+  saveImage(file);
 }
 async function copy(){save();try{await navigator.clipboard.writeText(asText());toast('복사했어! 카톡방에 붙여넣기 해줘.')}
   catch(e){toast('복사가 막혔어. 미리보기 이미지를 대신 써줘.')}}
