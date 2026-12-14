@@ -91,7 +91,7 @@ details{margin-top:20px;font-size:14px;color:var(--mute)}details summary{cursor:
   <button type="button" id="refreshBtn">미리보기 갱신</button>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
-<dialog id="dlg"><p>새로 작성할까? 현장명, CS센터 전화번호, 작업자, 창고위치는 그대로 두고 나머지만 비울게.</p><div class="btns"><button type="button" id="dlgNo">취소</button><button type="button" id="dlgYes" style="background:#1240e0;color:#fff;border-color:#1240e0">비우기</button></div></dialog>
+<dialog id="dlg"><p>새로 작성할까? 작업자랑 창고위치만 남기고 나머지는 다 비울게.</p><div class="btns"><button type="button" id="dlgNo">취소</button><button type="button" id="dlgYes" style="background:#1240e0;color:#fff;border-color:#1240e0">비우기</button></div></dialog>
 
 <script>
 {
@@ -218,7 +218,7 @@ $('saveBtn').addEventListener('click',async()=>{save();await saveImage(await mak
 $('refreshBtn').addEventListener('click',()=>{makeImage();toast('미리보기를 새로 그렸어.')});
 $('newBtn').addEventListener('click',()=>{const d=$('dlg');if(d.showModal)d.showModal();else d.setAttribute('open','')});
 $('dlgNo').addEventListener('click',()=>$('dlg').close());
-$('dlgYes').addEventListener('click',()=>{['recv','done','title','note','left'].forEach(i=>$(i).value='');$('shift').value='종일';$('date').value=todayStr();save();makeImage();$('dlg').close();toast('새 작업일보 시작!')});
+$('dlgYes').addEventListener('click',()=>{['site','cs','recv','done','title','note','left'].forEach(i=>$(i).value='');$('shift').value='종일';$('date').value=todayStr();save();makeImage();$('dlg').close();toast('새 작업일보 시작!')});
 function fmtTel(v){ // 숫자만 남기고 한국 전화번호 모양으로 하이픈 넣기
   const d=v.replace(/\D/g,'').slice(0,11);
   if(/^(15|16|18)/.test(d))return d.length>4?d.slice(0,4)+'-'+d.slice(4,8):d; // 1588-0000 같은 대표번호
