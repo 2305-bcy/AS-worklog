@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AS 작업일보</title>
-<meta name="claude:search" content="휴대폰에서 AS 작업일보를 작성하는 입력 양식 페이지. 현장명, 작업자, 작업일, 접수·완료 건수, 작업내용, 창고위치, 잔여자재를 채우면 엑셀 양식과 같은 모양의 이미지로 만들어 카카오톡 등으로 공유하거나 저장할 수 있다. 일일 업무 보고서, 작업 보고서 양식.">
+<meta name="claude:search" content="휴대폰에서 AS 작업일보를 작성하는 입력 양식 페이지. 현장명, 작업자, 작업일, 접수·완료 건수, 작업내용, 비고, 창고위치, 잔여자재를 채우면 엑셀 양식과 같은 모양의 이미지로 만들어 카카오톡 등으로 공유하거나 저장할 수 있다. 일일 업무 보고서, 작업 보고서 양식.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -68,6 +68,7 @@ details{margin-top:20px;font-size:14px;color:var(--mute)}details summary{cursor:
     <label><span>완료건수</span><div class="num"><input id="done" name="done" inputmode="numeric" placeholder="0"><b>건</b></div></label>
   </div></div></div>
   <div class="row"><label for="title">작업내용</label><div class="f"><textarea id="title" name="title" rows="4" placeholder="예) 101동 1203호 창호 레일 교체&#10;102동 503호 실리콘 보수"></textarea></div></div>
+  <div class="row"><label for="note">비고</label><div class="f"><textarea id="note" name="note" rows="2" placeholder="특이사항"></textarea></div></div>
   <div class="row"><label for="wh">창고위치</label><div class="f"><input id="wh" name="wh" placeholder="자재 창고 위치"></div></div>
   <div class="row"><label for="left">잔여자재</label><div class="f"><textarea id="left" name="left" rows="4" placeholder="남은 자재와 수량"></textarea></div></div>
 </form>
@@ -95,7 +96,7 @@ details{margin-top:20px;font-size:14px;color:var(--mute)}details summary{cursor:
 <script>
 {
 const KEY='as-worklog-draft-v1';
-const ids=['site','cs','worker','date','shift','recv','done','title','wh','left'];
+const ids=['site','cs','worker','date','shift','recv','done','title','note','wh','left'];
 const $=id=>document.getElementById(id);
 const DAYS=['일','월','화','수','목','금','토'];
 const pad=n=>String(n).padStart(2,'0');
@@ -127,10 +128,12 @@ function render(){
   ctx.font=`26px ${FONT}`;
   const lh=40;
   const bodyLines=wrap(ctx,val('title'),x[7]-x[1]-36);
+  const noteLines=wrap(ctx,val('note'),x[7]-x[1]-36);
+  const noteH=Math.max(2*R,noteLines.length*lh+20);
   const leftLines=wrap(ctx,val('left'),x[7]-x[1]-36);
   const bodyH=Math.max(4*R,bodyLines.length*lh+36);
   const leftH=Math.max(6*R,leftLines.length*lh+36);
-  const H=M+2*R+8*R+bodyH+2*R+leftH+2*R+M+20;
+  const H=M+2*R+8*R+bodyH+noteH+2*R+leftH+2*R+M+20;
   const s=2;c.width=W*s;c.height=H*s;ctx.scale(s,s);
   ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle='#000';ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.textBaseline='middle';
   const box=(x1,y1,x2,y2)=>ctx.strokeRect(x1,y1,x2-x1,y2-y1);
@@ -148,6 +151,8 @@ function render(){
   box(x[4],y,x[5],y+2*R);txt('완료건수',x[4],y,x[5],y+2*R);box(x[5],y,x[7],y+2*R);txt(n(val('done')),x[5],y,x[7],y+2*R);y+=2*R;
   box(x[0],y,x[1],y+bodyH);txt('작업내용',x[0],y,x[1],y+bodyH);box(x[1],y,x[7],y+bodyH);ctx.font=`26px ${FONT}`;ctx.textAlign='left';
   const top=y+(bodyH-bodyLines.length*lh)/2;bodyLines.forEach((l,i)=>ctx.fillText(l,x[1]+18,top+lh/2+i*lh));y+=bodyH;
+  box(x[0],y,x[1],y+noteH);txt('비고',x[0],y,x[1],y+noteH);box(x[1],y,x[7],y+noteH);ctx.font=`26px ${FONT}`;ctx.textAlign='left';
+  {const t2=y+(noteH-noteLines.length*lh)/2;noteLines.forEach((l,i)=>ctx.fillText(l,x[1]+18,t2+lh/2+i*lh))}y+=noteH;
   box(x[0],y,x[1],y+2*R);txt('창고위치',x[0],y,x[1],y+2*R);box(x[1],y,x[7],y+2*R);txt(val('wh'),x[1],y,x[7],y+2*R,26,'left');y+=2*R;
   box(x[0],y,x[1],y+leftH);txt('잔여자재',x[0],y,x[1],y+leftH);box(x[1],y,x[7],y+leftH);ctx.font=`26px ${FONT}`;ctx.textAlign='left';leftLines.forEach((l,i)=>ctx.fillText(l,x[1]+18,y+18+lh/2+i*lh));y+=leftH;
   y+=14;ctx.beginPath();ctx.moveTo(x[2],y);ctx.lineTo(x[5],y);ctx.stroke();txt('아주스틸㈜',x[2],y,x[5],y+2*R,30,'center',500);
@@ -165,7 +170,7 @@ async function makeImage(){
 const fileName=()=>`작업일보_${($('date').value||todayStr()).replaceAll('-','')}_${(val('site')||'현장').replace(/[\\/:*?"<>|]/g,'')}.png`;
 function asText(){
   return ['[작업일보]',`현장명: ${val('site')}`,`CS센터 전화번호: ${val('cs')}`,`작업자: ${val('worker')}`,`작업일: ${dateText()}${$('shift').value?' '+$('shift').value:''}`,
-  `접수건수: ${val('recv')||0}건 / 완료건수: ${val('done')||0}건`,'','■ 작업내용',val('title'),'',`■ 창고위치: ${val('wh')}`,`■ 잔여자재`,val('left')].join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  `접수건수: ${val('recv')||0}건 / 완료건수: ${val('done')||0}건`,'','■ 작업내용',val('title'),'',...(val('note')?[`■ 비고: ${val('note')}`]:[]),`■ 창고위치: ${val('wh')}`,`■ 잔여자재`,val('left')].join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 let dl=null;
 const INAPP=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
@@ -213,7 +218,7 @@ $('saveBtn').addEventListener('click',async()=>{save();await saveImage(await mak
 $('refreshBtn').addEventListener('click',()=>{makeImage();toast('미리보기를 새로 그렸어.')});
 $('newBtn').addEventListener('click',()=>{const d=$('dlg');if(d.showModal)d.showModal();else d.setAttribute('open','')});
 $('dlgNo').addEventListener('click',()=>$('dlg').close());
-$('dlgYes').addEventListener('click',()=>{['recv','done','title','left'].forEach(i=>$(i).value='');$('shift').value='종일';$('date').value=todayStr();save();makeImage();$('dlg').close();toast('새 작업일보 시작!')});
+$('dlgYes').addEventListener('click',()=>{['recv','done','title','note','left'].forEach(i=>$(i).value='');$('shift').value='종일';$('date').value=todayStr();save();makeImage();$('dlg').close();toast('새 작업일보 시작!')});
 function fmtTel(v){ // 숫자만 남기고 한국 전화번호 모양으로 하이픈 넣기
   const d=v.replace(/\D/g,'').slice(0,11);
   if(/^(15|16|18)/.test(d))return d.length>4?d.slice(0,4)+'-'+d.slice(4,8):d; // 1588-0000 같은 대표번호
