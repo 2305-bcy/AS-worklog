@@ -19,7 +19,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 header{background:var(--blue);color:#fff;padding:18px max(5vw,16px) 16px}
 header h1{margin:0;font-size:26px;line-height:1.1;font-weight:700;letter-spacing:.3em}
-header p{margin:6px 0 0;font-size:13px;opacity:.85}
+header p{margin:4px 0 0;font-size:13px;opacity:.85}
 main{max-width:640px;margin:0 auto;padding:16px}
 @media(max-width:480px){main{padding:10px}.row .f{padding:6px 4px}}
 .sheet{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -55,12 +55,11 @@ button:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
 dialog{border:0;border-radius:14px;padding:20px;max-width:340px;background:var(--paper);color:var(--ink)}
 dialog::backdrop{background:#0008}
 dialog p{margin:0 0 16px}dialog .btns{display:flex;gap:8px}dialog .btns button{flex:1}
-details{margin-top:20px;font-size:14px;color:var(--mute)}details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
 <body>
-<header><h1>작업일보</h1><p>칸을 채우면 폰에 자동 저장돼. 다 쓰고 아래 노란 버튼을 눌러줘.</p></header>
+<header><h1>작업일보</h1><p>칸을 채우면 폰에 자동 저장돼. 다 쓰고 아래 노란 버튼을 눌러줘.</p><p>공유 버튼이 안 먹히면 아래 미리보기 이미지를 길게 눌러서 저장하거나 공유해도 돼.</p></header>
 <main>
 <div id="inapp" hidden style="background:#fff4c2;color:#3a3000;border:1px solid #e6cf00;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:14px">
 <b>카톡 안에서 열려 있어!</b> 여기선 공유창이 안 떠. 오른쪽 위 <b>⋮ 또는 공유 아이콘 → "다른 브라우저로 열기"</b>(아이폰은 "Safari로 열기")를 눌러줘.
@@ -86,12 +85,8 @@ details{margin-top:20px;font-size:14px;color:var(--mute)}details summary{cursor:
 
 <h2>공유될 이미지 미리보기</h2>
 <img id="prev" alt="작업일보 이미지 미리보기">
-<p class="hint">공유 버튼이 안 먹히면 이 이미지를 길게 눌러서 저장하거나 공유해도 돼.</p>
 
-<details><summary>카톡 공유가 어떻게 되는 거야?</summary>
-<p>카카오톡은 외부 페이지가 특정 단톡방에 글을 바로 올리는 기능을 제공하지 않아. 그래서 노란 버튼을 누르면 휴대폰의 공유 창이 뜨고, 거기서 카카오톡 → AS 단톡방을 직접 골라야 해.</p>
-<p>보는 환경에 따라 공유 창 대신 이미지 저장 창이 뜰 수 있어. 그때는 저장한 이미지를 카톡방에서 사진으로 보내면 돼.</p>
-</details>
+
 </main>
 
 <div class="bar">
@@ -128,7 +123,7 @@ function load(){let d={};try{d=JSON.parse(localStorage.getItem(KEY)||'{}')}catch
   if(!$('date').value)$('date').value=todayStr();
   if(!$('shift').value)$('shift').value='종일';
   $('whSame').checked=d.whSame===true;$('leftSame').checked=d.leftSame===true;syncSame();
-  if(Array.isArray(d.extra))extra=d.extra.filter(e=>e&&typeof e.date==='string').slice(0,2).map(e=>({date:e.date,shift:['종일','오전','오후'].includes(e.shift)?e.shift:'종일'}));
+  if(Array.isArray(d.extra))extra=d.extra.filter(e=>e&&typeof e.date==='string').map(e=>({date:e.date,shift:['종일','오전','오후'].includes(e.shift)?e.shift:'종일'}));
   drawMore();}
 function save(){const d={};ids.forEach(i=>d[i]=$(i).value);d.whSame=$('whSame').checked;d.leftSame=$('leftSame').checked;d.extra=extra;
   try{localStorage.setItem(KEY,JSON.stringify(d));const n=new Date();$('saved').textContent=`폰에 자동 저장됨 · ${pad(n.getHours())}:${pad(n.getMinutes())}`}
@@ -269,7 +264,6 @@ function drawMore(){
     del.addEventListener('click',()=>{extra.splice(i,1);chain(i);save();makeImage()});
     f.append(inp,day,sel);row.append(lb,f);box.appendChild(row);
   });
-  $('addDay').hidden=extra.length>=2;
 }
 function chain(from){ // 앞 날짜가 바뀌면 뒤 날짜를 하루씩 이어서 자동으로 맞춤
   for(let k=from;k<extra.length;k++){const prev=k===0?$('date').value:extra[k-1].date;const nd=nextDay(prev);extra[k].date=nd;}
