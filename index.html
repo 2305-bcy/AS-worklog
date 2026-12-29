@@ -29,7 +29,8 @@ main{max-width:640px;margin:0 auto;padding:16px}
 .row .f{padding:6px 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 select{font:inherit;font-size:16px;color:var(--ink);background:light-dark(#f5f7fd,#10152a);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;flex:none}
 button.add{width:100%;min-height:44px;border-style:dashed;color:var(--blue2);font-size:15px}
-button.del{min-height:44px;min-width:44px;padding:0 10px;font-size:14px;color:var(--mute)}
+.row>.lb.dl{flex-direction:column;align-items:flex-start;justify-content:center;gap:6px}
+button.del{min-height:34px;width:100%;padding:0 6px;font-size:13px;color:var(--mute);border-radius:8px}
 .same{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;font-size:15px;color:var(--ink);cursor:pointer}
 .same input{width:22px;height:22px;min-height:0;padding:0;accent-color:#1240e0}
 input:disabled,textarea:disabled{opacity:.4}
@@ -256,17 +257,17 @@ function drawMore(){
   const box=$('more');box.textContent='';
   extra.forEach((e,i)=>{
     const row=document.createElement('div');row.className='row';
-    const lb=document.createElement('div');lb.className='lb';lb.textContent='작업일 '+(i+2);
+    const lb=document.createElement('div');lb.className='lb dl';const lt=document.createElement('span');lt.textContent='작업일 '+(i+2);lb.appendChild(lt);
     const f=document.createElement('div');f.className='f';
     const inp=document.createElement('input');inp.type='date';inp.value=e.date;inp.style.flex='1 1 120px';inp.setAttribute('aria-label','추가 작업일 '+(i+2));
     const day=document.createElement('span');day.className='day';const pd=parseDate(e.date);day.textContent=pd?'('+DAYS[pd.getDay()]+')':'';
     const sel=document.createElement('select');sel.setAttribute('aria-label','오전 오후 종일');
     ['종일','오전','오후'].forEach(o=>{const op=document.createElement('option');op.textContent=o;if(o===e.shift)op.selected=true;sel.appendChild(op)});
-    const del=document.createElement('button');del.type='button';del.className='del';del.textContent='삭제';
+    const del=document.createElement('button');del.type='button';del.className='del';del.textContent='삭제';del.setAttribute('aria-label','작업일 '+(i+2)+' 삭제');lb.appendChild(del);
     inp.addEventListener('input',()=>{e.date=inp.value;chain(i+1)});
     sel.addEventListener('input',()=>{e.shift=sel.value});
     del.addEventListener('click',()=>{extra.splice(i,1);chain(i);save();makeImage()});
-    f.append(inp,day,sel,del);row.append(lb,f);box.appendChild(row);
+    f.append(inp,day,sel);row.append(lb,f);box.appendChild(row);
   });
   $('addDay').hidden=extra.length>=2;
 }
