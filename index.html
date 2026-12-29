@@ -29,6 +29,9 @@ main{max-width:640px;margin:0 auto;padding:16px}
 select{font:inherit;font-size:16px;color:var(--ink);background:light-dark(#f5f7fd,#10152a);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;flex:none}
 button.add{width:100%;min-height:44px;border-style:dashed;color:var(--blue2);font-size:15px}
 button.del{min-height:44px;min-width:44px;padding:0 10px;font-size:14px;color:var(--mute)}
+.same{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;font-size:15px;color:var(--ink);cursor:pointer}
+.same input{width:22px;height:22px;min-height:0;padding:0;accent-color:#1240e0}
+input:disabled,textarea:disabled{opacity:.4}
 select:focus{outline:2px solid var(--blue2)}
 input,textarea{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;width:100%;padding:8px 4px;min-height:44px;border-radius:6px}
 textarea{resize:vertical;line-height:1.6}
@@ -73,8 +76,8 @@ details{margin-top:20px;font-size:14px;color:var(--mute)}details summary{cursor:
   </div></div></div>
   <div class="row"><label for="title">작업내용</label><div class="f"><textarea id="title" name="title" rows="4" placeholder="예) 101동 1203호 창호 레일 교체&#10;102동 503호 실리콘 보수"></textarea></div></div>
   <div class="row"><label for="note">비고</label><div class="f"><textarea id="note" name="note" rows="2" placeholder="특이사항"></textarea></div></div>
-  <div class="row"><label for="wh">창고위치</label><div class="f"><input id="wh" name="wh" placeholder="자재 창고 위치"></div></div>
-  <div class="row"><label for="left">잔여자재</label><div class="f"><textarea id="left" name="left" rows="4" placeholder="남은 자재와 수량"></textarea></div></div>
+  <div class="row"><label for="wh">창고위치</label><div class="f"><input id="wh" name="wh" placeholder="자재 창고 위치"><label class="same"><input type="checkbox" id="whSame"> 변동없음</label></div></div>
+  <div class="row"><label for="left">잔여자재</label><div class="f"><textarea id="left" name="left" rows="4" placeholder="남은 자재와 수량"></textarea><label class="same"><input type="checkbox" id="leftSame"> 변동없음</label></div></div>
 </form>
 <p class="hint" id="saved">자동 저장 준비 중</p>
 <div class="tools"><button type="button" id="newBtn">새로 작성</button></div>
@@ -111,6 +114,9 @@ const dateText=()=>fmtD($('date').value);
 let extra=[]; // 추가 작업일 [{date,shift}]
 const allDays=()=>[{date:$('date').value,shift:$('shift').value},...extra];
 const val=id=>$(id).value.trim();
+const SAME={wh:'whSame',left:'leftSame'};
+const eff=id=>$(SAME[id]).checked?'변동없음':val(id);
+const syncSame=()=>{for(const k in SAME){$(k).disabled=$(SAME[k]).checked}};
 let toastT;
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)};
 
@@ -119,9 +125,10 @@ function load(){let d={};try{d=JSON.parse(localStorage.getItem(KEY)||'{}')}catch
   if(typeof d.body==='string'&&d.body.trim())$('title').value=[$('title').value,d.body].filter(v=>v.trim()).join('\n');
   if(!$('date').value)$('date').value=todayStr();
   if(!$('shift').value)$('shift').value='종일';
+  $('whSame').checked=d.whSame===true;$('leftSame').checked=d.leftSame===true;syncSame();
   if(Array.isArray(d.extra))extra=d.extra.filter(e=>e&&typeof e.date==='string').slice(0,2).map(e=>({date:e.date,shift:['종일','오전','오후'].includes(e.shift)?e.shift:'종일'}));
   drawMore();}
-function save(){const d={};ids.forEach(i=>d[i]=$(i).value);d.extra=extra;
+function save(){const d={};ids.forEach(i=>d[i]=$(i).value);d.whSame=$('whSame').checked;d.leftSame=$('leftSame').checked;d.extra=extra;
   try{localStorage.setItem(KEY,JSON.stringify(d));const n=new Date();$('saved').textContent=`폰에 자동 저장됨 · ${pad(n.getHours())}:${pad(n.getMinutes())}`}
   catch(e){$('saved').textContent='이 환경에서는 자동 저장이 안 돼. 다 쓰고 바로 공유해줘.'}}
 
@@ -139,7 +146,7 @@ function render(){
   const bodyLines=wrap(ctx,val('title'),x[7]-x[1]-36);
   const noteLines=wrap(ctx,val('note'),x[7]-x[1]-36);
   const noteH=Math.max(2*R,noteLines.length*lh+20);
-  const leftLines=wrap(ctx,val('left'),x[7]-x[1]-36);
+  const leftLines=wrap(ctx,eff('left'),x[7]-x[1]-36);
   const bodyH=Math.max(4*R,bodyLines.length*lh+36);
   const leftH=Math.max(6*R,leftLines.length*lh+36);
   const H=M+2*R+6*R+Math.max(2*R,allDays().length*lh+20)+bodyH+noteH+2*R+leftH+2*R+M+20;
@@ -163,7 +170,7 @@ function render(){
   const top=y+(bodyH-bodyLines.length*lh)/2;bodyLines.forEach((l,i)=>ctx.fillText(l,x[1]+18,top+lh/2+i*lh));y+=bodyH;
   box(x[0],y,x[1],y+noteH);txt('비고',x[0],y,x[1],y+noteH);box(x[1],y,x[7],y+noteH);ctx.font=`26px ${FONT}`;ctx.textAlign='left';
   {const t2=y+(noteH-noteLines.length*lh)/2;noteLines.forEach((l,i)=>ctx.fillText(l,x[1]+18,t2+lh/2+i*lh))}y+=noteH;
-  box(x[0],y,x[1],y+2*R);txt('창고위치',x[0],y,x[1],y+2*R);box(x[1],y,x[7],y+2*R);txt(val('wh'),x[1],y,x[7],y+2*R,26,'left');y+=2*R;
+  box(x[0],y,x[1],y+2*R);txt('창고위치',x[0],y,x[1],y+2*R);box(x[1],y,x[7],y+2*R);txt(eff('wh'),x[1],y,x[7],y+2*R,26,'left');y+=2*R;
   box(x[0],y,x[1],y+leftH);txt('잔여자재',x[0],y,x[1],y+leftH);box(x[1],y,x[7],y+leftH);ctx.font=`26px ${FONT}`;ctx.textAlign='left';leftLines.forEach((l,i)=>ctx.fillText(l,x[1]+18,y+18+lh/2+i*lh));y+=leftH;
   y+=14;ctx.beginPath();ctx.moveTo(x[2],y);ctx.lineTo(x[5],y);ctx.stroke();txt('아주스틸㈜',x[2],y,x[5],y+2*R,30,'center',500);
   return c;
@@ -180,7 +187,7 @@ async function makeImage(){
 const fileName=()=>`작업일보_${($('date').value||todayStr()).replaceAll('-','')}_${(val('site')||'현장').replace(/[\\/:*?"<>|]/g,'')}.png`;
 function asText(){
   return ['[작업일보]',`현장명: ${val('site')}`,`CS센터 전화번호: ${val('cs')}`,`작업자: ${val('worker')}`,`작업일: ${allDays().map(d=>fmtD(d.date)+' '+d.shift).join(', ')}`,
-  `접수건수: ${val('recv')||0}건 / 완료건수: ${val('done')||0}건`,'','■ 작업내용',val('title'),'',...(val('note')?[`■ 비고: ${val('note')}`]:[]),`■ 창고위치: ${val('wh')}`,`■ 잔여자재`,val('left')].join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  `접수건수: ${val('recv')||0}건 / 완료건수: ${val('done')||0}건`,'','■ 작업내용',val('title'),'',...(val('note')?[`■ 비고: ${val('note')}`]:[]),`■ 창고위치: ${eff('wh')}`,`■ 잔여자재`,eff('left')].join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 let dl=null;
 const INAPP=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
@@ -222,13 +229,14 @@ async function copy(){save();try{await navigator.clipboard.writeText(asText());t
   catch(e){toast('복사가 막혔어. 미리보기 이미지를 대신 써줘.')}}
 let tm;
 $('fm').addEventListener('input',()=>{save();clearTimeout(tm);tm=setTimeout(makeImage,600)});
+$('whSame').addEventListener('change',syncSame);$('leftSame').addEventListener('change',syncSame);
 $('fm').addEventListener('submit',e=>e.preventDefault());
 $('shareBtn').addEventListener('click',share);
 $('saveBtn').addEventListener('click',async()=>{save();await saveImage(await makeImage())});
 $('refreshBtn').addEventListener('click',()=>{makeImage();toast('미리보기를 새로 그렸어.')});
 $('newBtn').addEventListener('click',()=>{const d=$('dlg');if(d.showModal)d.showModal();else d.setAttribute('open','')});
 $('dlgNo').addEventListener('click',()=>$('dlg').close());
-$('dlgYes').addEventListener('click',()=>{['site','cs','recv','done','title','note','wh','left'].forEach(i=>$(i).value='');extra=[];drawMore();save();makeImage();$('dlg').close();toast('새 작업일보 시작!')});
+$('dlgYes').addEventListener('click',()=>{['site','cs','recv','done','title','note','wh','left'].forEach(i=>$(i).value='');$('whSame').checked=false;$('leftSame').checked=false;syncSame();extra=[];drawMore();save();makeImage();$('dlg').close();toast('새 작업일보 시작!')});
 function fmtTel(v){ // 숫자만 남기고 한국 전화번호 모양으로 하이픈 넣기
   const d=v.replace(/\D/g,'').slice(0,11);
   if(/^(15|16|18)/.test(d))return d.length>4?d.slice(0,4)+'-'+d.slice(4,8):d; // 1588-0000 같은 대표번호
