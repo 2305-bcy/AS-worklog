@@ -21,10 +21,11 @@ header{background:var(--blue);color:#fff;padding:18px max(5vw,16px) 16px}
 header h1{margin:0;font-size:26px;line-height:1.1;font-weight:700;letter-spacing:.3em}
 header p{margin:6px 0 0;font-size:13px;opacity:.85}
 main{max-width:640px;margin:0 auto;padding:16px}
+@media(max-width:480px){main{padding:10px}.row .f{padding:6px 4px}}
 .sheet{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.row{display:grid;grid-template-columns:7.2em minmax(0,1fr);border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:5.2em minmax(0,1fr);border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
-.row>label,.row>.lb{background:light-dark(#f5f7fd,#10152a);padding:12px 10px;font-size:14px;font-weight:500;color:var(--mute);display:flex;align-items:center;border-right:1px solid var(--line)}
+.row>label,.row>.lb{background:light-dark(#f5f7fd,#10152a);padding:12px 6px;font-size:14px;font-weight:500;white-space:nowrap;line-height:1.35;color:var(--mute);display:flex;align-items:center;border-right:1px solid var(--line)}
 .row .f{padding:6px 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 select{font:inherit;font-size:16px;color:var(--ink);background:light-dark(#f5f7fd,#10152a);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;flex:none}
 button.add{width:100%;min-height:44px;border-style:dashed;color:var(--blue2);font-size:15px}
@@ -67,7 +68,7 @@ details{margin-top:20px;font-size:14px;color:var(--mute)}details summary{cursor:
   <div class="row"><label for="site">현장명</label><div class="f"><input id="site" name="site" placeholder="현장 이름"></div></div>
   <div class="row"><label for="cs">CS센터<br>전화번호</label><div class="f"><input id="cs" name="cs" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000"></div></div>
   <div class="row"><label for="worker">작업자</label><div class="f"><input id="worker" name="worker" placeholder="이름 (여러 명이면 쉼표로)"></div></div>
-  <div class="row"><label for="date">작업일</label><div class="f"><input id="date" name="date" type="date" style="flex:1"><span class="day" id="dayname"></span><select id="shift" name="shift" aria-label="오전 오후 종일"><option selected>종일</option><option>오전</option><option>오후</option></select></div></div>
+  <div class="row"><label for="date">작업일</label><div class="f"><input id="date" name="date" type="date" style="flex:1 1 120px"><span class="day" id="dayname"></span><select id="shift" name="shift" aria-label="오전 오후 종일"><option selected>종일</option><option>오전</option><option>오후</option></select></div></div>
   <div id="more"></div>
   <div class="row" style="grid-template-columns:1fr"><div class="f"><button type="button" id="addDay" class="add">+ 작업일 하루 더 추가</button></div></div>
   <div class="row"><div class="lb">건수</div><div class="f"><div class="two">
@@ -109,7 +110,7 @@ const DAYS=['일','월','화','수','목','금','토'];
 const pad=n=>String(n).padStart(2,'0');
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const parseDate=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
-const fmtD=v=>{const d=parseDate(v);return d?`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${DAYS[d.getDay()]}요일)`:'20   년     월     일      (     요일 )'};
+const fmtD=v=>{const d=parseDate(v);return d?`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${DAYS[d.getDay()]})`:'20   년     월     일   (   )'};
 const dateText=()=>fmtD($('date').value);
 let extra=[]; // 추가 작업일 [{date,shift}]
 const allDays=()=>[{date:$('date').value,shift:$('shift').value},...extra];
@@ -257,8 +258,8 @@ function drawMore(){
     const row=document.createElement('div');row.className='row';
     const lb=document.createElement('div');lb.className='lb';lb.textContent='작업일 '+(i+2);
     const f=document.createElement('div');f.className='f';
-    const inp=document.createElement('input');inp.type='date';inp.value=e.date;inp.style.flex='1';inp.setAttribute('aria-label','추가 작업일 '+(i+2));
-    const day=document.createElement('span');day.className='day';const pd=parseDate(e.date);day.textContent=pd?DAYS[pd.getDay()]+'요일':'';
+    const inp=document.createElement('input');inp.type='date';inp.value=e.date;inp.style.flex='1 1 120px';inp.setAttribute('aria-label','추가 작업일 '+(i+2));
+    const day=document.createElement('span');day.className='day';const pd=parseDate(e.date);day.textContent=pd?'('+DAYS[pd.getDay()]+')':'';
     const sel=document.createElement('select');sel.setAttribute('aria-label','오전 오후 종일');
     ['종일','오전','오후'].forEach(o=>{const op=document.createElement('option');op.textContent=o;if(o===e.shift)op.selected=true;sel.appendChild(op)});
     const del=document.createElement('button');del.type='button';del.className='del';del.textContent='삭제';
@@ -277,8 +278,8 @@ $('date').addEventListener('input',()=>chain(0));
 $('addDay').addEventListener('click',()=>{const last=allDays().at(-1);extra.push({date:nextDay(last.date),shift:'종일'});drawMore();save();makeImage()});
 load();
 $('cs').value=fmtTel($('cs').value);
-$('dayname').textContent=parseDate($('date').value)?DAYS[parseDate($('date').value).getDay()]+'요일':'';
-$('fm').addEventListener('input',()=>{const d=parseDate($('date').value);$('dayname').textContent=d?DAYS[d.getDay()]+'요일':''});
+$('dayname').textContent=parseDate($('date').value)?'('+DAYS[parseDate($('date').value).getDay()]+')':'';
+$('fm').addEventListener('input',()=>{const d=parseDate($('date').value);$('dayname').textContent=d?'('+DAYS[d.getDay()]+')':''});
 makeImage();
 }
 </script>
