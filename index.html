@@ -27,6 +27,8 @@ main{max-width:640px;margin:0 auto;padding:16px}
 .row>label,.row>.lb{background:light-dark(#f5f7fd,#10152a);padding:12px 10px;font-size:14px;font-weight:500;color:var(--mute);display:flex;align-items:center;border-right:1px solid var(--line)}
 .row .f{padding:6px 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 select{font:inherit;font-size:16px;color:var(--ink);background:light-dark(#f5f7fd,#10152a);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;flex:none}
+button.add{width:100%;min-height:44px;border-style:dashed;color:var(--blue2);font-size:15px}
+button.del{min-height:44px;min-width:44px;padding:0 10px;font-size:14px;color:var(--mute)}
 select:focus{outline:2px solid var(--blue2)}
 input,textarea{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;width:100%;padding:8px 4px;min-height:44px;border-radius:6px}
 textarea{resize:vertical;line-height:1.6}
@@ -63,6 +65,8 @@ details{margin-top:20px;font-size:14px;color:var(--mute)}details summary{cursor:
   <div class="row"><label for="cs">CS센터<br>전화번호</label><div class="f"><input id="cs" name="cs" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000"></div></div>
   <div class="row"><label for="worker">작업자</label><div class="f"><input id="worker" name="worker" placeholder="이름 (여러 명이면 쉼표로)"></div></div>
   <div class="row"><label for="date">작업일</label><div class="f"><input id="date" name="date" type="date" style="flex:1"><span class="day" id="dayname"></span><select id="shift" name="shift" aria-label="오전 오후 종일"><option selected>종일</option><option>오전</option><option>오후</option></select></div></div>
+  <div id="more"></div>
+  <div class="row" style="grid-template-columns:1fr"><div class="f"><button type="button" id="addDay" class="add">+ 작업일 하루 더 추가</button></div></div>
   <div class="row"><div class="lb">건수</div><div class="f"><div class="two">
     <label><span>접수건수</span><div class="num"><input id="recv" name="recv" inputmode="numeric" placeholder="0"><b>건</b></div></label>
     <label><span>완료건수</span><div class="num"><input id="done" name="done" inputmode="numeric" placeholder="0"><b>건</b></div></label>
@@ -102,7 +106,10 @@ const DAYS=['일','월','화','수','목','금','토'];
 const pad=n=>String(n).padStart(2,'0');
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const parseDate=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
-const dateText=()=>{const d=parseDate($('date').value);return d?`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${DAYS[d.getDay()]}요일)`:'20   년     월     일      (     요일 )'};
+const fmtD=v=>{const d=parseDate(v);return d?`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${DAYS[d.getDay()]}요일)`:'20   년     월     일      (     요일 )'};
+const dateText=()=>fmtD($('date').value);
+let extra=[]; // 추가 작업일 [{date,shift}]
+const allDays=()=>[{date:$('date').value,shift:$('shift').value},...extra];
 const val=id=>$(id).value.trim();
 let toastT;
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)};
@@ -111,8 +118,10 @@ function load(){let d={};try{d=JSON.parse(localStorage.getItem(KEY)||'{}')}catch
   ids.forEach(i=>{if(typeof d[i]==='string')$(i).value=d[i]});
   if(typeof d.body==='string'&&d.body.trim())$('title').value=[$('title').value,d.body].filter(v=>v.trim()).join('\n');
   if(!$('date').value)$('date').value=todayStr();
-  if(!$('shift').value)$('shift').value='종일';}
-function save(){const d={};ids.forEach(i=>d[i]=$(i).value);
+  if(!$('shift').value)$('shift').value='종일';
+  if(Array.isArray(d.extra))extra=d.extra.filter(e=>e&&typeof e.date==='string').slice(0,2).map(e=>({date:e.date,shift:['종일','오전','오후'].includes(e.shift)?e.shift:'종일'}));
+  drawMore();}
+function save(){const d={};ids.forEach(i=>d[i]=$(i).value);d.extra=extra;
   try{localStorage.setItem(KEY,JSON.stringify(d));const n=new Date();$('saved').textContent=`폰에 자동 저장됨 · ${pad(n.getHours())}:${pad(n.getMinutes())}`}
   catch(e){$('saved').textContent='이 환경에서는 자동 저장이 안 돼. 다 쓰고 바로 공유해줘.'}}
 
@@ -133,7 +142,7 @@ function render(){
   const leftLines=wrap(ctx,val('left'),x[7]-x[1]-36);
   const bodyH=Math.max(4*R,bodyLines.length*lh+36);
   const leftH=Math.max(6*R,leftLines.length*lh+36);
-  const H=M+2*R+8*R+bodyH+noteH+2*R+leftH+2*R+M+20;
+  const H=M+2*R+6*R+Math.max(2*R,allDays().length*lh+20)+bodyH+noteH+2*R+leftH+2*R+M+20;
   const s=2;c.width=W*s;c.height=H*s;ctx.scale(s,s);
   ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle='#000';ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.textBaseline='middle';
   const box=(x1,y1,x2,y2)=>ctx.strokeRect(x1,y1,x2-x1,y2-y1);
@@ -145,7 +154,8 @@ function render(){
   box(x[0],y,x[1],y+2*R);txt('현장명',x[0],y,x[1],y+2*R);box(x[1],y,x[4],y+2*R);txt(val('site'),x[1],y,x[4],y+2*R);
   box(x[4],y,x[5],y+2*R);txt('CS센터\n전화번호',x[4],y,x[5],y+2*R,22);box(x[5],y,x[7],y+2*R);txt(val('cs'),x[5],y,x[7],y+2*R);y+=2*R;
   box(x[0],y,x[1],y+2*R);txt('작업자',x[0],y,x[1],y+2*R);box(x[1],y,x[7],y+2*R);txt(val('worker'),x[1],y,x[7],y+2*R);y+=2*R;
-  box(x[0],y,x[1],y+2*R);txt('작업일',x[0],y,x[1],y+2*R);box(x[1],y,x[6],y+2*R);txt(dateText(),x[1],y,x[6],y+2*R);box(x[6],y,x[7],y+2*R);txt($('shift').value,x[6],y,x[7],y+2*R);y+=2*R;
+  {const days=allDays();const dh=Math.max(2*R,days.length*lh+20);box(x[0],y,x[1],y+dh);txt('작업일',x[0],y,x[1],y+dh);box(x[1],y,x[6],y+dh);box(x[6],y,x[7],y+dh);
+   const t0=y+(dh-days.length*lh)/2;days.forEach((d,i)=>{const yy=t0+i*lh;txt(fmtD(d.date),x[1],yy,x[6],yy+lh);txt(d.shift,x[6],yy,x[7],yy+lh)});y+=dh;}
   const n=v=>v?v+' 건':'';
   box(x[0],y,x[1],y+2*R);txt('접수건수',x[0],y,x[1],y+2*R);box(x[1],y,x[4],y+2*R);txt(n(val('recv')),x[1],y,x[4],y+2*R);
   box(x[4],y,x[5],y+2*R);txt('완료건수',x[4],y,x[5],y+2*R);box(x[5],y,x[7],y+2*R);txt(n(val('done')),x[5],y,x[7],y+2*R);y+=2*R;
@@ -169,7 +179,7 @@ async function makeImage(){
 }
 const fileName=()=>`작업일보_${($('date').value||todayStr()).replaceAll('-','')}_${(val('site')||'현장').replace(/[\\/:*?"<>|]/g,'')}.png`;
 function asText(){
-  return ['[작업일보]',`현장명: ${val('site')}`,`CS센터 전화번호: ${val('cs')}`,`작업자: ${val('worker')}`,`작업일: ${dateText()}${$('shift').value?' '+$('shift').value:''}`,
+  return ['[작업일보]',`현장명: ${val('site')}`,`CS센터 전화번호: ${val('cs')}`,`작업자: ${val('worker')}`,`작업일: ${allDays().map(d=>fmtD(d.date)+' '+d.shift).join(', ')}`,
   `접수건수: ${val('recv')||0}건 / 완료건수: ${val('done')||0}건`,'','■ 작업내용',val('title'),'',...(val('note')?[`■ 비고: ${val('note')}`]:[]),`■ 창고위치: ${val('wh')}`,`■ 잔여자재`,val('left')].join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 let dl=null;
@@ -218,7 +228,7 @@ $('saveBtn').addEventListener('click',async()=>{save();await saveImage(await mak
 $('refreshBtn').addEventListener('click',()=>{makeImage();toast('미리보기를 새로 그렸어.')});
 $('newBtn').addEventListener('click',()=>{const d=$('dlg');if(d.showModal)d.showModal();else d.setAttribute('open','')});
 $('dlgNo').addEventListener('click',()=>$('dlg').close());
-$('dlgYes').addEventListener('click',()=>{['site','cs','recv','done','title','note','wh','left'].forEach(i=>$(i).value='');save();makeImage();$('dlg').close();toast('새 작업일보 시작!')});
+$('dlgYes').addEventListener('click',()=>{['site','cs','recv','done','title','note','wh','left'].forEach(i=>$(i).value='');extra=[];drawMore();save();makeImage();$('dlg').close();toast('새 작업일보 시작!')});
 function fmtTel(v){ // 숫자만 남기고 한국 전화번호 모양으로 하이픈 넣기
   const d=v.replace(/\D/g,'').slice(0,11);
   if(/^(15|16|18)/.test(d))return d.length>4?d.slice(0,4)+'-'+d.slice(4,8):d; // 1588-0000 같은 대표번호
@@ -232,6 +242,31 @@ function fmtTel(v){ // 숫자만 남기고 한국 전화번호 모양으로 하�
   return d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7);
 }
 $('cs').addEventListener('input',()=>{const el=$('cs');el.value=fmtTel(el.value)});
+function nextDay(v){const d=parseDate(v)||new Date();d.setDate(d.getDate()+1);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function drawMore(){
+  const box=$('more');box.textContent='';
+  extra.forEach((e,i)=>{
+    const row=document.createElement('div');row.className='row';
+    const lb=document.createElement('div');lb.className='lb';lb.textContent='작업일 '+(i+2);
+    const f=document.createElement('div');f.className='f';
+    const inp=document.createElement('input');inp.type='date';inp.value=e.date;inp.style.flex='1';inp.setAttribute('aria-label','추가 작업일 '+(i+2));
+    const day=document.createElement('span');day.className='day';const pd=parseDate(e.date);day.textContent=pd?DAYS[pd.getDay()]+'요일':'';
+    const sel=document.createElement('select');sel.setAttribute('aria-label','오전 오후 종일');
+    ['종일','오전','오후'].forEach(o=>{const op=document.createElement('option');op.textContent=o;if(o===e.shift)op.selected=true;sel.appendChild(op)});
+    const del=document.createElement('button');del.type='button';del.className='del';del.textContent='삭제';
+    inp.addEventListener('input',()=>{e.date=inp.value;chain(i+1)});
+    sel.addEventListener('input',()=>{e.shift=sel.value});
+    del.addEventListener('click',()=>{extra.splice(i,1);chain(i);save();makeImage()});
+    f.append(inp,day,sel,del);row.append(lb,f);box.appendChild(row);
+  });
+  $('addDay').hidden=extra.length>=2;
+}
+function chain(from){ // 앞 날짜가 바뀌면 뒤 날짜를 하루씩 이어서 자동으로 맞춤
+  for(let k=from;k<extra.length;k++){const prev=k===0?$('date').value:extra[k-1].date;const nd=nextDay(prev);extra[k].date=nd;}
+  drawMore();
+}
+$('date').addEventListener('input',()=>chain(0));
+$('addDay').addEventListener('click',()=>{const last=allDays().at(-1);extra.push({date:nextDay(last.date),shift:'종일'});drawMore();save();makeImage()});
 load();
 $('cs').value=fmtTel($('cs').value);
 $('dayname').textContent=parseDate($('date').value)?DAYS[parseDate($('date').value).getDay()]+'요일':'';
